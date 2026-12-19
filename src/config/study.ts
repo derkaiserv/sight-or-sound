@@ -8,18 +8,21 @@
 export const study = {
   title: "Light or Sound: Which Do We React To Faster?",
   description:
-    "In this short study you will watch a gray screen and respond as fast as you can when the screen turns green or when you hear a beep. We compare how quickly people react to light and to sound. No names or contact details are collected.",
+    "In this short study you will watch a gray screen and respond as fast as you can when the screen turns green or when you hear a beep. We want to find out whether people react at a different speed to light than to sound. No names or contact details are collected.",
   estimatedMinutes: 5,
 
   consent: {
-    version: "v0.1-draft",
-    // TODO: replace with your approved consent text. Must mention that age and gender are collected.
+    version: "v0.2-draft",
+    // DRAFT for review: replace with approved text before real data collection.
     text: [
-      "TODO: replace — Purpose: This study measures reaction times to light and to sound.",
-      "TODO: replace — What you will do: about 50 short trials, around 5 minutes in total.",
-      "TODO: replace — What we collect: your age, your gender, your handedness, whether you wear headphones, which hand you use, your device type and screen size, and your reaction times. We do not collect your name, email or IP address.",
-      "TODO: replace — Your rights: taking part is voluntary. You can stop at any time by closing the page. To have your data removed later, contact the researcher with your participant code.",
-      "TODO: replace — Contact: researcher name and email.",
+      "What this study is about: We want to find out whether people react at a different speed to a light than to a sound.",
+      "What you will do: You will watch a gray screen and respond as fast as you can when the screen turns green or when you hear a beep. There are 6 practice trials and 40 test trials. It takes about 5 minutes.",
+      "What we collect: your age, your gender, your dominant hand, which hand you use, whether you wear headphones, your device type and screen size, and your reaction times. We do not collect your name, email address or IP address.",
+      "How your data is used: Your answers are stored without your name and are only used for this study. Results are reported for the whole group, never for one person.",
+      "Your choice: Taking part is voluntary. You can stop at any time by closing the page; anything you completed before stopping is kept unless you ask us to remove it.",
+      "Removing your data: At the end you will get a participant code. If you want your data removed later, contact Leela with that code.",
+      "Risks: There are no known risks. If flashing screens bother you, please do not take part.",
+      "Contact: Leela (researcher). TODO: add contact email.",
     ],
   },
 
@@ -56,11 +59,12 @@ export const study = {
     defaultMaxRtMs: 1000,
   },
 
-  // TODO: replace with your final debrief text.
+  // DRAFT for review.
   debrief: [
-    "TODO: replace — Thank you for taking part! This study tested whether people react faster to a visual signal (the green screen) than to a sound (the beep).",
-    "TODO: replace — Earlier research suggests sound can sometimes be faster, because hearing is processed quickly by the brain, so we are testing this with many people on their own devices.",
-    "TODO: replace — If you want your data removed, email the researcher with the participant code below.",
+    "Thank you for taking part! This study asked one question: do people react at a different speed to a light (the green screen) than to a sound (the beep)?",
+    "Your brain processes what you see and what you hear through different pathways, which can take different amounts of time. By comparing many people on their own devices, we can see whether there is a real difference on average.",
+    "Your individual result is only one piece of the picture. We will look at everyone’s results together.",
+    "If you want your data removed, contact Leela and give the participant code below.",
   ],
 } as const;
 

@@ -53,6 +53,7 @@ export default function ParticipantFlow() {
       return (
         <Screen title={study.title}>
           {demoMode && <DemoBanner />}
+          <StimulusPicture labels={["Wait", "Green → respond", "Beep → respond"]} />
           <p>{study.description}</p>
           <p className="font-medium text-neutral-900">It takes about {study.estimatedMinutes} minutes.</p>
           <p>You can take part on a laptop, tablet or phone. Please find a quiet place.</p>
@@ -370,23 +371,9 @@ function Setup({
 
 function Instructions({ inputMethod, onNext }: { inputMethod: "keyboard" | "touch"; onNext: () => void }) {
   const act = inputMethod === "keyboard" ? "press SPACE" : "tap the screen";
-  const Panel = ({ bg, children, label }: { bg: string; children: React.ReactNode; label: string }) => (
-    <div className="flex flex-col items-center gap-2">
-      <div className="flex aspect-[3/4] w-full items-center justify-center rounded-xl text-2xl" style={{ background: bg }}>{children}</div>
-      <p className="text-center text-sm font-medium text-neutral-800">{label}</p>
-    </div>
-  );
   return (
     <Screen title="How it works">
-      <div className="grid grid-cols-3 gap-3">
-        <Panel bg="#808080" label="Wait"><span className="text-neutral-900">+</span></Panel>
-        <Panel bg="#00e05a" label={`Green → ${act}`}><span /></Panel>
-        <Panel bg="#808080" label={`Beep → ${act}`}>
-          <svg viewBox="0 0 24 24" className="size-10" fill="none" stroke="#111" strokeWidth="2" aria-hidden>
-            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="#111" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />
-          </svg>
-        </Panel>
-      </div>
+      <StimulusPicture labels={["Wait", `Green → ${act}`, `Beep → ${act}`]} />
       <ul className="list-disc space-y-1 pl-5">
         <li>Keep your eyes on the <b>+</b> on the gray screen.</li>
         <li>When the screen turns <b>green</b> OR you hear a <b>beep</b>, {act} as fast as you can.</li>
@@ -395,6 +382,31 @@ function Instructions({ inputMethod, onNext }: { inputMethod: "keyboard" | "touc
       <p>First, {study.trials.practicePerCondition * 2} practice trials with feedback.</p>
       <div className="mt-auto pt-6"><Button onClick={onNext}>Start practice</Button></div>
     </Screen>
+  );
+}
+
+function StimulusPicture({ labels }: { labels: [string, string, string] }) {
+  const panels = [
+    { bg: "#808080", inner: <span className="text-2xl text-neutral-900">+</span> },
+    { bg: "#00e05a", inner: <span /> },
+    {
+      bg: "#808080",
+      inner: (
+        <svg viewBox="0 0 24 24" className="size-10" fill="none" stroke="#111" strokeWidth="2" aria-hidden>
+          <path d="M4 9v6h4l5 4V5L8 9H4z" fill="#111" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />
+        </svg>
+      ),
+    },
+  ];
+  return (
+    <div className="grid grid-cols-3 gap-3" role="img" aria-label="Gray screen with a plus: wait. Green screen: respond. Beep: respond.">
+      {panels.map((pn, i) => (
+        <div key={i} className="flex flex-col items-center gap-2">
+          <div className="flex aspect-[3/4] w-full items-center justify-center rounded-xl" style={{ background: pn.bg }}>{pn.inner}</div>
+          <p className="text-center text-sm font-medium text-neutral-800">{labels[i]}</p>
+        </div>
+      ))}
+    </div>
   );
 }
 
