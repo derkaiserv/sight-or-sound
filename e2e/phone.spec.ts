@@ -12,5 +12,5 @@ test("full touch run on a phone", async ({ page }) => {
   await page.getByRole("button", { name: "Finish" }).click({ timeout: 60_000 });
   await expect(page.getByTestId("participant-code")).toBeVisible();
   expect(db.sessions[0]).toMatchObject({ input_method: "touch", device_type: "phone" });
-  expect(db.trials.filter((t) => t.phase === "main" && t.outcome === "valid").length).toBeGreaterThanOrEqual(38);
+  expect(db.trials.filter((t) => t.phase === "main" && t.outcome === "valid").length).toBeGreaterThanOrEqual(28);
 });

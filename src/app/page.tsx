@@ -9,7 +9,7 @@ import { markAbandonedOnExit, SaveQueue, startSession, updateSession, type Sessi
 import { demoMode } from "@/lib/supabase";
 
 type Step =
-  | "welcome" | "consent" | "declined" | "demographics" | "underage" | "about"
+  | "intro" | "welcome" | "consent" | "declined" | "demographics" | "underage" | "about"
   | "setup" | "instructions" | "practice" | "ready" | "main" | "results" | "thanks" | "unsupported";
 
 type Answers = {
@@ -22,7 +22,7 @@ type Answers = {
 };
 
 export default function ParticipantFlow() {
-  const [step, setStep] = useState<Step>("welcome");
+  const [step, setStep] = useState<Step>("intro");
   const [answers, setAnswers] = useState<Answers>({
     age: "", agePreferNot: false, gender: null, handedness: null, headphones: null, responseHand: null,
   });
@@ -49,9 +49,12 @@ export default function ParticipantFlow() {
   const record = (t: Parameters<SaveQueue["add"]>[0]) => queueRef.current?.add(t);
 
   switch (step) {
+    case "intro":
+      return <Intro onBegin={() => setStep("welcome")} />;
+
     case "welcome":
       return (
-        <Screen title={study.title}>
+        <Screen title="About this study">
           {demoMode && <DemoBanner />}
           <StimulusPicture labels={["Wait", "Green → respond", "Beep → respond"]} />
           <p>{study.description}</p>
@@ -192,6 +195,29 @@ export default function ParticipantFlow() {
 }
 
 /* ------------------------------------------------------------------ */
+
+function Intro({ onBegin }: { onBegin: () => void }) {
+  const big = "font-extrabold leading-none tracking-tight text-[clamp(52px,17vw,80px)]";
+  return (
+    <main className="flex min-h-dvh flex-col bg-white">
+      <div className="flex flex-1 items-end bg-[#e3f9ea] px-6 pb-5 sm:px-10">
+        <h1 className="sr-only">{study.title}</h1>
+        <span aria-hidden className={`${big} text-emerald-600`}>Sight</span>
+      </div>
+      <div className="flex flex-1 flex-col px-6 pb-10 pt-5 sm:px-10">
+        <p aria-hidden className={`${big} flex items-center gap-3 whitespace-nowrap text-neutral-900`}>
+          or Sound
+          <svg viewBox="0 0 24 24" className="size-[0.7em] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />
+          </svg>
+        </p>
+        <p className="mt-5 text-lg text-neutral-600">by <span className="font-semibold text-neutral-900">{study.author}</span></p>
+        <p className="mt-2 text-lg text-neutral-600">A {study.estimatedMinutes}-minute reaction-time study</p>
+        <div className="mx-auto mt-auto w-full max-w-xl pt-8"><Button onClick={onBegin}>Begin</Button></div>
+      </div>
+    </main>
+  );
+}
 
 function DemoBanner() {
   return (

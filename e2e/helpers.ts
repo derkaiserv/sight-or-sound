@@ -67,6 +67,7 @@ export async function installRobot(page: Page, mode: "keyboard" | "touch") {
 
 export async function goToSetup(page: Page) {
   await page.goto("/");
+  await page.getByRole("button", { name: "Begin" }).click();
   await page.getByRole("button", { name: "Start" }).click();
   await page.getByLabel("I am 18 or older").check();
   await page.getByLabel("I agree to take part").check();

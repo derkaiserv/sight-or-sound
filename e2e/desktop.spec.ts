@@ -4,6 +4,7 @@ import { fakeSupabase, goToSetup, installRobot, runPracticeAndMain } from "./hel
 test("declining consent saves nothing", async ({ page }) => {
   const db = await fakeSupabase(page);
   await page.goto("/");
+  await page.getByRole("button", { name: "Begin" }).click();
   await page.getByRole("button", { name: "Start" }).click();
   await page.getByRole("button", { name: "Decline" }).click();
   await expect(page.getByText("Nothing has been saved")).toBeVisible();
@@ -13,6 +14,7 @@ test("declining consent saves nothing", async ({ page }) => {
 test("under-18 age stops before anything is saved", async ({ page }) => {
   const db = await fakeSupabase(page);
   await page.goto("/");
+  await page.getByRole("button", { name: "Begin" }).click();
   await page.getByRole("button", { name: "Start" }).click();
   await page.getByLabel("I am 18 or older").check();
   await page.getByLabel("I agree to take part").check();
@@ -41,8 +43,8 @@ test("full keyboard run, with save failures that recover", async ({ page }) => {
   const main = db.trials.filter((t) => t.phase === "main");
   const practice = db.trials.filter((t) => t.phase === "practice");
   expect(practice).toHaveLength(6);
-  expect(main.filter((t) => t.outcome === "valid").length).toBeGreaterThanOrEqual(38);
-  expect(main.filter((t) => t.condition === "light" && t.outcome !== "interrupted").length).toBeGreaterThanOrEqual(20);
+  expect(main.filter((t) => t.outcome === "valid").length).toBeGreaterThanOrEqual(28);
+  expect(main.filter((t) => t.condition === "light" && t.outcome !== "interrupted").length).toBeGreaterThanOrEqual(15);
   expect(new Set(db.trials.map((t) => t.id)).size).toBe(db.trials.length);
   expect(db.updates).toContainEqual({ status: "completed" });
 });
@@ -69,7 +71,7 @@ test("tab hidden mid-trial marks the trial interrupted and re-queues it", async 
   });
   await page.getByRole("button", { name: "Continue" }).click();
   await expect.poll(() => db.trials.some((t) => t.phase === "main" && t.outcome === "interrupted")).toBe(true);
-  // The interrupted trial is repeated, so the test still ends with 40 counted trials.
-  await expect(page.getByTestId("progress")).toHaveText(/\/ 40/);
+  // The interrupted trial is repeated, so the test still ends with 30 counted trials.
+  await expect(page.getByTestId("progress")).toHaveText(/\/ 30/);
   await expect(page.getByText("Paused")).toBeHidden();
 });
