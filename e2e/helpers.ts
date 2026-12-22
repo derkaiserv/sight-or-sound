@@ -70,7 +70,6 @@ export async function goToSetup(page: Page) {
   await page.getByRole("button", { name: "Begin" }).click();
   await page.getByRole("button", { name: "Start" }).click();
   await page.getByLabel("I am 18 or older").check();
-  await page.getByLabel("I agree to take part").check();
   await page.getByRole("button", { name: /I agree/ }).click();
   await page.getByLabel("Age in years").fill("34");
   await page.getByLabel("Woman").check();
@@ -83,10 +82,15 @@ export async function goToSetup(page: Page) {
   await page.getByRole("button", { name: "I can hear it" }).click();
 }
 
-export async function runPracticeAndMain(page: Page) {
+export async function runPracticeAndMain(page: Page, opts: { earlyTapInMain?: boolean } = {}) {
   await page.getByRole("button", { name: "Start practice" }).click();
   await page.evaluate(() => ((window as unknown as { __robotOn: boolean }).__robotOn = true));
   await expect(page.getByRole("button", { name: "Start the test" })).toBeVisible({ timeout: 90_000 });
   await page.getByRole("button", { name: "Start the test" }).click();
+  if (opts.earlyTapInMain) {
+    await page.waitForTimeout(1200); // first main trial starts after 800 ms and waits at least 1000 ms more
+    await page.keyboard.press("Space");
+    await expect(page.getByText("Too early!")).toBeVisible();
+  }
   await expect(page.getByText("Your results")).toBeVisible({ timeout: 5 * 60_000 });
 }

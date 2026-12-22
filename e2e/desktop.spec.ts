@@ -17,7 +17,6 @@ test("under-18 age stops before anything is saved", async ({ page }) => {
   await page.getByRole("button", { name: "Begin" }).click();
   await page.getByRole("button", { name: "Start" }).click();
   await page.getByLabel("I am 18 or older").check();
-  await page.getByLabel("I agree to take part").check();
   await page.getByRole("button", { name: /I agree/ }).click();
   await page.getByLabel("Age in years").fill("16");
   await page.getByRole("radio", { name: "Man", exact: true }).check();
@@ -33,7 +32,8 @@ test("full keyboard run, with save failures that recover", async ({ page }) => {
   await page.keyboard.press("Space");
   await expect(page.getByText("Space bar works")).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
-  await runPracticeAndMain(page);
+  await runPracticeAndMain(page, { earlyTapInMain: true });
+  await expect(page.getByTestId("too-early")).toHaveText("1");
 
   await page.getByRole("button", { name: "Finish" }).click({ timeout: 60_000 });
   await expect(page.getByTestId("participant-code")).toHaveText("RT-AB12");
@@ -46,7 +46,7 @@ test("full keyboard run, with save failures that recover", async ({ page }) => {
   expect(main.filter((t) => t.outcome === "valid").length).toBeGreaterThanOrEqual(28);
   expect(main.filter((t) => t.condition === "light" && t.outcome !== "interrupted").length).toBeGreaterThanOrEqual(15);
   expect(new Set(db.trials.map((t) => t.id)).size).toBe(db.trials.length);
-  expect(db.updates).toContainEqual({ status: "completed" });
+  expect(db.updates).toContainEqual({ status: "completed", too_early_main: 1, too_early_practice: 0 });
 });
 
 test("tab hidden mid-trial marks the trial interrupted and re-queues it", async ({ page }) => {

@@ -91,3 +91,8 @@ export function median(values: number[]): number | null {
   const m = Math.floor(s.length / 2);
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
+
+/** Number of "Too early!" responses in one phase, including those on repeated trials. */
+export function countEarly(trials: { phase: Phase; outcome: Outcome }[], phase: Phase): number {
+  return trials.filter((t) => t.phase === phase && t.outcome === "early").length;
+}

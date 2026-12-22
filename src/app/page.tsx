@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { study } from "@/config/study";
 import { Button, Card, Choice, Screen } from "@/components/ui";
 import TrialRunner from "@/components/TrialRunner";
-import { buildTrials, median } from "@/lib/trials";
+import Confetti from "@/components/Confetti";
+import { buildTrials, countEarly, median } from "@/lib/trials";
 import { audioLatencies, detectDevice, estimateRefreshRate, playTone, unlockAudio } from "@/lib/timing";
 import { markAbandonedOnExit, SaveQueue, startSession, updateSession, type SessionRef } from "@/lib/saveQueue";
 import { demoMode } from "@/lib/supabase";
@@ -162,7 +163,7 @@ export default function ParticipantFlow() {
 
     case "ready":
       return (
-        <Screen title="Practice done — well done!">
+        <Screen title="Practice over - well done!">
           <p>Now the real test: {study.trials.mainPerCondition * 2} trials. You won’t see your times until the end.</p>
           <p>Respond as fast as you can when the screen turns <b>green</b> or you hear the <b>beep</b>. Don’t guess.</p>
           <div className="mt-auto pt-6"><Button onClick={() => setStep("main")}>Start the test</Button></div>
@@ -182,6 +183,7 @@ export default function ParticipantFlow() {
     case "thanks":
       return (
         <Screen title="Thank you!">
+          <Confetti />
           {study.debrief.map((p, i) => <p key={i}>{p}</p>)}
           <Card>
             <p className="text-sm text-neutral-500">Your anonymous participant code</p>
@@ -227,19 +229,22 @@ function DemoBanner() {
   );
 }
 
+/** Shows **text** in bold. */
+function RichText({ text }: { text: string }) {
+  return <>{text.split("**").map((part, i) => (i % 2 ? <strong key={i} className="font-bold text-neutral-900">{part}</strong> : part))}</>;
+}
+
 function Consent({ onAgree, onDecline }: { onAgree: () => void; onDecline: () => void }) {
   const [adult, setAdult] = useState(false);
-  const [agree, setAgree] = useState(false);
   return (
     <Screen title="Consent" step={`Version ${study.consent.version}`}>
       <Card>
         <div className="flex max-h-[45dvh] flex-col gap-3 overflow-y-auto pr-1 text-[15px] sm:text-base">
-          {study.consent.text.map((p, i) => <p key={i}>{p}</p>)}
+          {study.consent.text.map((p, i) => <p key={i}><RichText text={p} /></p>)}
         </div>
       </Card>
       {[
         { v: adult, set: setAdult, label: "I am 18 or older" },
-        { v: agree, set: setAgree, label: "I agree to take part" },
       ].map((c) => (
         <label key={c.label} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-neutral-300 bg-white px-4">
           <input type="checkbox" checked={c.v} onChange={(e) => c.set(e.target.checked)} className="size-5 accent-emerald-600" />
@@ -247,7 +252,7 @@ function Consent({ onAgree, onDecline }: { onAgree: () => void; onDecline: () =>
         </label>
       ))}
       <div className="mt-auto flex flex-col gap-3 pt-6">
-        <Button disabled={!adult || !agree} onClick={onAgree}>I agree — continue</Button>
+        <Button disabled={!adult} onClick={onAgree}>I agree — continue</Button>
         <Button variant="secondary" onClick={onDecline}>Decline</Button>
       </div>
     </Screen>
@@ -329,7 +334,7 @@ function Setup({
     <Screen title="Quick setup" step="Before we start">
       <Card>
         <h2 className="mb-2 text-lg font-semibold text-neutral-900">1. Sound check</h2>
-        <p className="mb-3">Turn your volume up{touchDevice ? " and switch off silent mode" : ""}, then play the test beep.</p>
+        <p className="mb-3">Turn your volume up{touchDevice && <> and <strong className="font-bold text-neutral-900">switch off silent mode</strong></>}, then play the test beep.</p>
         {sound === "idle" && <Button onClick={play}>Play test beep</Button>}
         {sound === "played" && (
           <div className="flex flex-col gap-3">
@@ -443,11 +448,17 @@ function Results({ queue, session, onNext }: { queue: SaveQueue; session: Sessio
   const light = median(main.filter((t) => t.condition === "light").map((t) => t.rt_ms!));
   const sound = median(main.filter((t) => t.condition === "sound").map((t) => t.rt_ms!));
 
+  const early = { main: countEarly(queue.trials, "main"), practice: countEarly(queue.trials, "practice") };
+
   const save = async () => {
     setSaved("saving");
     const ok = await queue.flushUntilDone();
     if (ok) {
-      await updateSession(session, { status: "completed" });
+      await updateSession(session, {
+        status: "completed",
+        too_early_main: early.main,
+        too_early_practice: early.practice,
+      });
       setSaved("done");
     } else setSaved("offline");
   };
@@ -483,6 +494,7 @@ function Results({ queue, session, onNext }: { queue: SaveQueue; session: Sessio
         </div>
       </Card>
       <p className="text-lg font-semibold text-neutral-900">{sentence}</p>
+      <p>Too-early responses in the main test: <b data-testid="too-early" className="text-neutral-900">{early.main}</b></p>
       <p className="text-sm">Note: one person’s result can’t prove or disprove the hypothesis. We look at everyone’s results together.</p>
       {saved === "saving" && <p className="text-sm text-neutral-500">Saving your responses…</p>}
       {saved === "offline" && (

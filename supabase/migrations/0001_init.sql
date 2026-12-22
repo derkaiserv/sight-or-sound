@@ -40,6 +40,8 @@ create table if not exists public.sessions (
   audio_base_latency_ms numeric(8,2),
   audio_output_latency_ms numeric(8,2),
   status text not null default 'in_progress' check (status in ('in_progress','completed','abandoned')),
+  too_early_main int,                     -- set when the session is completed
+  too_early_practice int,
   excluded boolean not null default false,
   exclusion_reason text,
   is_seed boolean not null default false
@@ -156,7 +158,9 @@ begin
   update sessions set
     status = coalesce(p->>'status', status),
     completed_at = case when p->>'status' = 'completed' then now() else completed_at end,
-    input_method = coalesce(p->>'input_method', input_method)
+    input_method = coalesce(p->>'input_method', input_method),
+    too_early_main = coalesce((p->>'too_early_main')::int, too_early_main),
+    too_early_practice = coalesce((p->>'too_early_practice')::int, too_early_practice)
   where id = p_session and client_secret = p_secret and status in ('in_progress','abandoned')
     and coalesce(p->>'status','in_progress') in ('in_progress','completed','abandoned');
 end $$;

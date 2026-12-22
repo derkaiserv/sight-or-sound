@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildTrials, classify, conditionOrder, longestRun, median, Requeue } from "./trials";
+import { buildTrials, classify, conditionOrder, countEarly, longestRun, median, Requeue } from "./trials";
 import { SaveQueue, type TrialRecord } from "./saveQueue";
 import { study } from "@/config/study";
 
@@ -11,13 +11,18 @@ function seeded(seed: number) {
 }
 
 describe("trial list", () => {
-  it("always has 20 light + 20 sound with no run longer than 4", () => {
+  it("a 20 + 20 list is balanced, with no run longer than 4", () => {
     for (let s = 1; s <= 500; s++) {
       const t = buildTrials("main", 20, seeded(s));
       expect(t).toHaveLength(40);
       expect(t.filter((x) => x.condition === "light")).toHaveLength(20);
       expect(longestRun(t.map((x) => x.condition))).toBeLessThanOrEqual(4);
     }
+  });
+  it("the configured main test is 15 light + 15 sound", () => {
+    const t = buildTrials("main", study.trials.mainPerCondition);
+    expect(t).toHaveLength(30);
+    expect(t.filter((x) => x.condition === "light")).toHaveLength(15);
   });
   it("practice has 3 + 3", () => {
     const t = buildTrials("practice", 3);
@@ -59,6 +64,17 @@ describe("re-queue limits", () => {
     expect(r.shouldRequeue("main", "valid")).toBe(false);
     expect(r.shouldRequeue("main", "miss")).toBe(false);
     expect(r.used).toBe(0);
+  });
+});
+
+describe("too-early count", () => {
+  it("counts practice and main separately and ignores other outcomes", () => {
+    const t = [
+      { phase: "practice", outcome: "early" }, { phase: "main", outcome: "early" },
+      { phase: "main", outcome: "early" }, { phase: "main", outcome: "valid" }, { phase: "main", outcome: "miss" },
+    ] as const;
+    expect(countEarly([...t], "main")).toBe(2);
+    expect(countEarly([...t], "practice")).toBe(1);
   });
 });
 
