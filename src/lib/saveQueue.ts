@@ -1,6 +1,11 @@
 "use client";
-import { demoMode, supabase, supabaseRest } from "@/lib/supabase";
-import type { Condition, Outcome, Phase } from "@/config/study";
+import { study, type Condition, type Outcome, type Phase } from "@/config/study";
+
+/** Web address of the Google Sheet script. */
+const dataUrl: string = process.env.NEXT_PUBLIC_DATA_URL || study.dataUrl;
+
+/** True when no Sheet is connected: the study still runs, but nothing is saved. */
+export const demoMode = !dataUrl;
 
 export type TrialRecord = {
   id: string;
@@ -14,9 +19,12 @@ export type TrialRecord = {
   outcome: Outcome;
 };
 
-export type SessionRef = { id: string; secret: string; code: string };
+/** The id is random and known only to this browser and the Sheet, so nobody else can add to the session. */
+export type SessionRef = { id: string; code: string };
 
 const KEY = "rt-portal-pending";
+/** Trials are uploaded in small groups; the rest go when the test ends or the page is closed. */
+const GROUP = 5;
 
 /**
  * Keeps every trial in the browser and uploads it in the background.
@@ -47,7 +55,12 @@ export class SaveQueue {
     this.all.push(t);
     this.pending.push(t);
     this.persist();
-    void this.flush();
+    if (this.pending.length >= GROUP) void this.flush();
+  }
+
+  /** Trials that have not been confirmed as saved yet. */
+  get unsaved(): TrialRecord[] {
+    return this.pending;
   }
 
   private persist() {
@@ -79,7 +92,7 @@ export class SaveQueue {
     } finally {
       this.busy = false;
     }
-    if (this.pending.length && !this.retryTimer) return this.flush();
+    if (this.pending.length >= GROUP && !this.retryTimer) return this.flush();
     return this.pending.length === 0;
   }
 
@@ -94,54 +107,66 @@ export class SaveQueue {
   }
 }
 
+/**
+ * Sends one message to the Google Sheet script. Plain text avoids a browser
+ * pre-check (CORS preflight) that Google Apps Script cannot answer.
+ */
+async function post(message: Record<string, unknown>): Promise<{ participant_code?: string }> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 30000);
+  try {
+    const res = await fetch(dataUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(message),
+      signal: abort.signal,
+    });
+    const reply = await res.json();
+    if (!reply.ok) throw new Error(reply.error || "not saved");
+    return reply;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function withRetry<T>(run: () => Promise<T>, tries = 4): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await run();
+    } catch (e) {
+      if (i >= tries) throw e;
+      await new Promise((r) => setTimeout(r, 800 * i));
+    }
+  }
+}
+
 async function defaultSend(session: SessionRef, trials: TrialRecord[]) {
   if (demoMode) return;
-  const { error } = await supabase().rpc("save_trials", {
-    p_session: session.id,
-    p_secret: session.secret,
-    p_trials: trials,
-  });
-  if (error) throw error;
+  await post({ action: "trials", session_id: session.id, trials });
 }
 
-export async function startSession(payload: Record<string, unknown>): Promise<SessionRef> {
-  const secret = crypto.randomUUID();
-  if (demoMode) {
-    return { id: crypto.randomUUID(), secret, code: "RT-DEMO" };
-  }
-  // Retry quietly a few times before giving up.
-  let lastErr: unknown;
-  for (let i = 0; i < 4; i++) {
-    const { data, error } = await supabase().rpc("start_session", { p: { ...payload, client_secret: secret } });
-    if (!error && data?.[0]) return { id: data[0].session_id, secret, code: data[0].participant_code };
-    lastErr = error;
-    await new Promise((r) => setTimeout(r, 800 * (i + 1)));
-  }
-  throw lastErr;
+export async function startSession(participant: Record<string, unknown>): Promise<SessionRef> {
+  const id = crypto.randomUUID();
+  if (demoMode) return { id, code: "RT-DEMO" };
+  const reply = await withRetry(() => post({ action: "start", session_id: id, participant }));
+  return { id, code: reply.participant_code! };
 }
 
-export async function updateSession(session: SessionRef, p: Record<string, unknown>) {
+/** Marks the session completed. Throws if it could not be saved. */
+export async function finishSession(session: SessionRef) {
   if (demoMode) return;
-  for (let i = 0; i < 4; i++) {
-    const { error } = await supabase().rpc("update_session", { p_session: session.id, p_secret: session.secret, p });
-    if (!error) return;
-    await new Promise((r) => setTimeout(r, 800 * (i + 1)));
-  }
+  await withRetry(() => post({ action: "finish", session_id: session.id }));
 }
 
-/** Used when the page is closed mid-study: marks the session abandoned without waiting. */
-export function markAbandonedOnExit(session: SessionRef) {
-  if (demoMode || !supabaseRest.url) return;
+/** Page closed mid-study: sends what is left and marks the session abandoned, without waiting. */
+export function markAbandonedOnExit(session: SessionRef, trials: TrialRecord[]) {
+  if (demoMode) return;
   try {
-    fetch(`${supabaseRest.url}/rest/v1/rpc/update_session`, {
+    void fetch(dataUrl, {
       method: "POST",
       keepalive: true,
-      headers: {
-        "Content-Type": "application/json",
-        apikey: supabaseRest.key!,
-        Authorization: `Bearer ${supabaseRest.key}`,
-      },
-      body: JSON.stringify({ p_session: session.id, p_secret: session.secret, p: { status: "abandoned" } }),
-    });
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "abandon", session_id: session.id, trials }),
+    }).catch(() => {});
   } catch {}
 }

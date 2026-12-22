@@ -159,7 +159,7 @@ export default function TrialRunner({ phase, plan, inputMethod, isPhone, firstIn
           continue;
         }
 
-        let text = "Next…";
+        let text = "Next";
         if (r.outcome === "early") text = "Too early!";
         else if (phase === "practice") text = r.outcome === "valid" ? `${Math.round(r.rt!)} ms` : "Too slow";
         setShowCross(false);

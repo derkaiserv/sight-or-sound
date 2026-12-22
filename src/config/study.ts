@@ -12,19 +12,21 @@ export const study = {
     "In this short study you will watch a gray screen and respond as fast as you can when the screen turns green or when you hear a beep. We want to find out whether people react at a different speed to light than to sound. No names or contact details are collected.",
   estimatedMinutes: 5,
 
+  /** Web address of the Google Sheet script (ends in /exec). Empty = nothing is saved. See README. */
+  dataUrl: "",
+
   consent: {
-    version: "v0.3-draft",
+    version: "v0.4-draft",
     // Put **double stars** around words to show them in bold.
     // DRAFT for review: replace with approved text before real data collection.
     text: [
-      "What this study is about: We want to find out whether people react at a different speed to a light than to a sound.",
-      "What you will do: You will watch a gray screen and respond as fast as you can when the screen turns green or when you hear a beep. There are 6 practice trials and 30 test trials. It takes about 5 minutes.",
-      "What we collect: your age, your gender, your dominant hand, which hand you use, whether you wear headphones, your device and browser details (such as device type, screen size and sound delay), your reaction times, and how many times you respond too early. **We do not collect your name, email address or IP address.**",
-      "How your data is used: Your answers are stored without your name and are only used for this study. Results are reported for the whole group, never for one person.",
-      "Your choice: Taking part is voluntary. You can stop at any time by closing the page; anything you completed before stopping is kept unless you ask us to remove it.",
-      "Removing your data: At the end you will get a participant code. If you want your data removed later, contact Leela with that code.",
-      "Risks: There are no known risks. If flashing screens bother you, please do not take part.",
-      "Contact: Leela (researcher). TODO: add contact email.",
+      "**What this study is about:** We want to find out whether people react at a different speed to a light than to a sound.",
+      "**What you will do:** You will watch a gray screen and respond as fast as you can when the screen turns green or when you hear a beep. There are 6 practice trials and 30 test trials. It takes about 5 minutes.",
+      "**What we collect:** your age, your gender, your dominant hand, which hand you use, whether you wear headphones, your device and browser details (such as device type, screen size and sound delay), your reaction times, and how many times you respond too early. **We do not collect your name, email address or IP address.**",
+      "**How your data is used:** Your answers are stored without your name and are only used for this study. Results are reported for the whole group, never for one person.",
+      "**Your choice:** Taking part is voluntary. You can stop at any time by closing the page; anything you completed before stopping is kept unless you ask us to remove it.",
+      "**Removing your data:** At the end you will get a participant code. If you want your data removed later, contact Leela with that code.",
+      "**Risks:** There are no known risks. If flashing screens bother you, please do not take part.",
     ],
   },
 

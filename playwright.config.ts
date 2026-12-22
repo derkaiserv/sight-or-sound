@@ -3,7 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 const chrome = process.env.PW_CHROME_PATH; // optional: use an installed Chrome
 const launchOptions = {
   ...(chrome ? { executablePath: chrome } : {}),
-  args: ["--autoplay-policy=no-user-gesture-required"],
+  // The page-closing test runs a real server, because requests sent on exit cannot be intercepted.
+  args: ["--autoplay-policy=no-user-gesture-required", "--host-resolver-rules=MAP fake-sheet.test 127.0.0.1:3199"],
 };
 
 export default defineConfig({
@@ -13,14 +14,14 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: "http://localhost:3100", launchOptions },
   webServer: {
-    // A fake Supabase address: the tests answer its requests themselves.
-    command: "NEXT_PUBLIC_SUPABASE_URL=http://fake-supabase.test NEXT_PUBLIC_SUPABASE_ANON_KEY=test-key npx next build && npx next start -p 3100",
+    // A stand-in address for the Google Sheet: the tests answer its requests themselves.
+    command: "NEXT_PUBLIC_DATA_URL=http://fake-sheet.test/exec npx next build && python3 -m http.server 3100 --directory out",
     url: "http://localhost:3100",
     timeout: 240_000,
-    reuseExistingServer: true,
+    reuseExistingServer: false,
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], launchOptions }, testMatch: /desktop\.spec/ },
+    { name: "desktop", use: { ...devices["Desktop Chrome"], launchOptions }, testMatch: /(desktop|sheet)\.spec/ },
     { name: "phone", use: { ...devices["Pixel 7"], launchOptions }, testMatch: /phone\.spec/ },
   ],
 });

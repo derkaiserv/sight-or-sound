@@ -6,8 +6,7 @@ import TrialRunner from "@/components/TrialRunner";
 import Confetti from "@/components/Confetti";
 import { buildTrials, countEarly, median } from "@/lib/trials";
 import { audioLatencies, detectDevice, estimateRefreshRate, playTone, unlockAudio } from "@/lib/timing";
-import { markAbandonedOnExit, SaveQueue, startSession, updateSession, type SessionRef } from "@/lib/saveQueue";
-import { demoMode } from "@/lib/supabase";
+import { demoMode, finishSession, markAbandonedOnExit, SaveQueue, startSession, type SessionRef } from "@/lib/saveQueue";
 
 type Step =
   | "intro" | "welcome" | "consent" | "declined" | "demographics" | "underage" | "about"
@@ -41,7 +40,7 @@ export default function ParticipantFlow() {
   useEffect(() => {
     if (!session) return;
     const onHide = (e: PageTransitionEvent) => {
-      if (!e.persisted && step !== "thanks" && step !== "results") markAbandonedOnExit(session);
+      if (!e.persisted && step !== "thanks" && step !== "results") markAbandonedOnExit(session, queueRef.current?.unsaved ?? []);
     };
     window.addEventListener("pagehide", onHide);
     return () => window.removeEventListener("pagehide", onHide);
@@ -51,22 +50,21 @@ export default function ParticipantFlow() {
 
   switch (step) {
     case "intro":
-      return <Intro onBegin={() => setStep("welcome")} />;
+      return <Intro onBegin={() => setStep("consent")} />;
 
     case "welcome":
       return (
         <Screen title="About this study">
-          {demoMode && <DemoBanner />}
           <StimulusPicture labels={["Wait", "Green → respond", "Beep → respond"]} />
           <p>{study.description}</p>
           <p className="font-medium text-neutral-900">It takes about {study.estimatedMinutes} minutes.</p>
           <p>You can take part on a laptop, tablet or phone. Please find a quiet place.</p>
-          <div className="mt-auto pt-6"><Button onClick={() => setStep("consent")}>Start</Button></div>
+          <div className="mt-auto pt-6"><Button onClick={() => setStep("demographics")}>Continue</Button></div>
         </Screen>
       );
 
     case "consent":
-      return <Consent onAgree={() => setStep("demographics")} onDecline={() => setStep("declined")} />;
+      return <Consent onAgree={() => setStep("welcome")} onDecline={() => setStep("declined")} />;
 
     case "declined":
       return (
@@ -122,11 +120,11 @@ export default function ParticipantFlow() {
             const lat = audioLatencies();
             const s = await startSession({
               consent_version: study.consent.version,
-              age_years: answers.agePreferNot ? "" : answers.age,
+              age_years: answers.agePreferNot ? "prefer_not_to_say" : Number(answers.age),
               gender: answers.gender,
               handedness: answers.handedness,
               response_hand: answers.responseHand,
-              headphones: answers.headphones === "yes",
+              headphones: answers.headphones,
               input_method: info.inputMethod,
               device_type: device,
               user_agent: navigator.userAgent,
@@ -224,7 +222,7 @@ function Intro({ onBegin }: { onBegin: () => void }) {
 function DemoBanner() {
   return (
     <p className="rounded-xl bg-amber-100 px-4 py-3 text-sm text-amber-900">
-      Demo mode: the database is not connected yet, so results are not saved.
+      Demo: results are not being saved yet.
     </p>
   );
 }
@@ -238,6 +236,7 @@ function Consent({ onAgree, onDecline }: { onAgree: () => void; onDecline: () =>
   const [adult, setAdult] = useState(false);
   return (
     <Screen title="Consent" step={`Version ${study.consent.version}`}>
+      {demoMode && <DemoBanner />}
       <Card>
         <div className="flex max-h-[45dvh] flex-col gap-3 overflow-y-auto pr-1 text-[15px] sm:text-base">
           {study.consent.text.map((p, i) => <p key={i}><RichText text={p} /></p>)}
@@ -448,19 +447,17 @@ function Results({ queue, session, onNext }: { queue: SaveQueue; session: Sessio
   const light = median(main.filter((t) => t.condition === "light").map((t) => t.rt_ms!));
   const sound = median(main.filter((t) => t.condition === "sound").map((t) => t.rt_ms!));
 
-  const early = { main: countEarly(queue.trials, "main"), practice: countEarly(queue.trials, "practice") };
+  const early = countEarly(queue.trials, "main");
 
   const save = async () => {
     setSaved("saving");
-    const ok = await queue.flushUntilDone();
-    if (ok) {
-      await updateSession(session, {
-        status: "completed",
-        too_early_main: early.main,
-        too_early_practice: early.practice,
-      });
+    try {
+      if (!(await queue.flushUntilDone())) throw new Error("not saved");
+      await finishSession(session);
       setSaved("done");
-    } else setSaved("offline");
+    } catch {
+      setSaved("offline");
+    }
   };
   useEffect(() => { void save(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -494,7 +491,7 @@ function Results({ queue, session, onNext }: { queue: SaveQueue; session: Sessio
         </div>
       </Card>
       <p className="text-lg font-semibold text-neutral-900">{sentence}</p>
-      <p>Too-early responses in the main test: <b data-testid="too-early" className="text-neutral-900">{early.main}</b></p>
+      <p>Too-early responses in the main test: <b data-testid="too-early" className="text-neutral-900">{early}</b></p>
       <p className="text-sm">Note: one person’s result can’t prove or disprove the hypothesis. We look at everyone’s results together.</p>
       {saved === "saving" && <p className="text-sm text-neutral-500">Saving your responses…</p>}
       {saved === "offline" && (

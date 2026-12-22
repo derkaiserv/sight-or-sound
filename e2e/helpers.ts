@@ -1,33 +1,16 @@
 import { expect, type Page } from "@playwright/test";
+import { FakeSheet } from "./fakeSheet";
 
-export type FakeDb = { sessions: Record<string, unknown>[]; trials: Record<string, unknown>[]; updates: unknown[]; failSaves: number };
-
-/** Answers the app's Supabase calls in memory. failSaves = how many save_trials calls fail first. */
-export async function fakeSupabase(page: Page, failSaves = 0): Promise<FakeDb> {
-  const db: FakeDb = { sessions: [], trials: [], updates: [], failSaves };
-  await page.route("http://fake-supabase.test/**", async (route) => {
-    const url = route.request().url();
-    const body = route.request().postDataJSON?.() ?? {};
-    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
-    if (url.endsWith("/rpc/start_session")) {
-      db.sessions.push(body.p);
-      return route.fulfill({ status: 200, headers: cors, json: [{ session_id: "11111111-1111-4111-8111-111111111111", participant_code: "RT-AB12" }] });
-    }
-    if (url.endsWith("/rpc/save_trials")) {
-      if (db.failSaves > 0) { db.failSaves--; return route.abort("failed"); }
-      const ids = new Set(db.trials.map((t) => t.id));
-      for (const t of body.p_trials) if (!ids.has(t.id)) db.trials.push(t);
-      return route.fulfill({ status: 200, headers: cors, json: body.p_trials.length });
-    }
-    if (url.endsWith("/rpc/update_session")) {
-      db.updates.push(body.p);
-      return route.fulfill({ status: 204, headers: cors, body: "" });
-    }
-    return route.fulfill({ status: 404, headers: cors, body: "" });
+/** Answers the app's save requests with the real sheet script. failSaves = how many trial saves fail first. */
+export async function fakeSheet(page: Page, failSaves = 0): Promise<FakeSheet> {
+  const sheet = new FakeSheet();
+  await page.route("http://fake-sheet.test/**", async (route) => {
+    const body = route.request().postData() ?? "";
+    if (JSON.parse(body).action === "trials" && failSaves-- > 0) return route.abort("failed");
+    return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, json: sheet.post(body) });
   });
-  return db;
+  return sheet;
 }
-const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
 
 /**
  * A robot participant: watches for the green screen or the tone and responds
@@ -68,9 +51,10 @@ export async function installRobot(page: Page, mode: "keyboard" | "touch") {
 export async function goToSetup(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Begin" }).click();
-  await page.getByRole("button", { name: "Start" }).click();
   await page.getByLabel("I am 18 or older").check();
   await page.getByRole("button", { name: /I agree/ }).click();
+  await expect(page.getByText("About this study")).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Age in years").fill("34");
   await page.getByLabel("Woman").check();
   await page.getByRole("button", { name: "Continue" }).click();

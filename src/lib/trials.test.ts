@@ -105,9 +105,10 @@ describe("save queue", () => {
       if (fail-- > 0) throw new Error("network down");
       received.push(...trials.map((t) => t.id));
     });
-    const q = new SaveQueue({ id: "s1", secret: "x", code: "RT-TEST" }, send);
+    const q = new SaveQueue({ id: "s1", code: "RT-TEST" }, send);
     q.add(rec(1));
     q.add(rec(2));
+    void q.flush();
     await vi.advanceTimersByTimeAsync(10000);
     expect(q.pendingCount).toBe(0);
     expect(new Set(received)).toEqual(new Set(["id-1", "id-2"]));
