@@ -13,12 +13,11 @@ export const study = {
   estimatedMinutes: 5,
 
   /** Web address of the Google Sheet script (ends in /exec). Empty = nothing is saved. See README. */
-  dataUrl: "",
+  dataUrl: "https://script.google.com/macros/s/AKfycbyiZEvONGNqAcqzRkvT6-BtBTXuJ83pPBJVDksiDCqYbTlhpO3L7vaoJXKLI9ZUSb-DrQ/exec",
 
   consent: {
-    version: "v0.4-draft",
+    version: "v1.0",
     // Put **double stars** around words to show them in bold.
-    // DRAFT for review: replace with approved text before real data collection.
     text: [
       "**What this study is about:** We want to find out whether people react at a different speed to a light than to a sound.",
       "**What you will do:** You will watch a gray screen and respond as fast as you can when the screen turns green or when you hear a beep. There are 6 practice trials and 30 test trials. It takes about 5 minutes.",
@@ -63,7 +62,6 @@ export const study = {
     defaultMaxRtMs: 1000,
   },
 
-  // DRAFT for review.
   debrief: [
     "Thank you for taking part! This study asked one question: do people react at a different speed to a light (the green screen) than to a sound (the beep)?",
     "Your brain processes what you see and what you hear through different pathways, which can take different amounts of time. By comparing many people on their own devices, we can see whether there is a real difference on average.",
