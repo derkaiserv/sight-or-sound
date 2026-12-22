@@ -18,6 +18,8 @@ Participants open a link on a phone, tablet or laptop. Results go to a private G
 
 If you change `Code.gs` later: **Deploy > Manage deployments > Edit > New version**, so the address stays the same.
 
+The columns `screen_width`, `screen_height`, `consent_version` and `user_agent` are no longer collected. They stay in the Sheet, empty and hidden, because the script finds columns by position. Do not delete them.
+
 ## Work on it
 
 - `npm install`, then `npm run dev` and open http://localhost:3000

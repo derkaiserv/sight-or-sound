@@ -119,7 +119,6 @@ export default function ParticipantFlow() {
             setInputMethod(info.inputMethod);
             const lat = audioLatencies();
             const s = await startSession({
-              consent_version: study.consent.version,
               age_years: answers.agePreferNot ? "prefer_not_to_say" : Number(answers.age),
               gender: answers.gender,
               handedness: answers.handedness,
@@ -127,9 +126,6 @@ export default function ParticipantFlow() {
               headphones: answers.headphones,
               input_method: info.inputMethod,
               device_type: device,
-              user_agent: navigator.userAgent,
-              screen_width: screen.width,
-              screen_height: screen.height,
               refresh_rate_hz: info.refreshHz,
               audio_base_latency_ms: lat.baseMs,
               audio_output_latency_ms: lat.outputMs,

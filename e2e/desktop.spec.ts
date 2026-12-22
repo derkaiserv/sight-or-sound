@@ -41,6 +41,8 @@ test("full keyboard run, with save failures that recover", async ({ page }) => {
   const s = db.rows("Sessions")[0];
   await expect(page.getByTestId("participant-code")).toHaveText(String(s.participant_code));
   expect(s).toMatchObject({ age_years: 34, gender: "woman", input_method: "keyboard", device_type: "desktop", status: "completed" });
+  // These columns stay in the Sheet but are no longer collected.
+  expect(s).toMatchObject({ screen_width: "", screen_height: "", consent_version: "", user_agent: "" });
   const trials = db.rows("Trials");
   expect(trials.filter((t) => t.phase === "main" && t.outcome === "early")).toHaveLength(1);
   const main = trials.filter((t) => t.phase === "main");
